@@ -7,6 +7,7 @@ const requestLogger = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
+const noteRoutes = require('./routes/noteRoutes');
 
 const app = express();
 
@@ -36,6 +37,7 @@ const authLimiter = rateLimit({
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/notes', noteRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
