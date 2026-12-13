@@ -41,6 +41,17 @@ services:
     ports:
       - "5000:5000"
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: notecraft-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
   sonarqube:
     image: sonarqube:community
     container_name: notecraft-sonarqube
