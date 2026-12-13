@@ -2,11 +2,14 @@ const env = require('../config/env');
 const logger = require('../config/logger');
 const { AppError, NotFoundError } = require('../errors/AppError');
 
+const stripQuery = (url) => (typeof url === 'string' ? url.split('?')[0] : '');
+
 /**
  * Catch-all middleware for unmatched API routes.
  */
 function notFoundHandler(req, res, next) {
-  next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
+  const pathOnly = stripQuery(req.originalUrl || req.url);
+  next(new NotFoundError(`Route ${req.method} ${pathOnly} not found`));
 }
 
 /**
@@ -39,7 +42,7 @@ function errorHandler(err, req, res, next) {
     statusCode,
     code,
     method: req.method,
-    url: req.originalUrl,
+    url: stripQuery(req.originalUrl || req.url),
     requestId: req.id,
     userId: req.user?.id || null,
   };

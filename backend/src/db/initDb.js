@@ -4,11 +4,17 @@ const mysql = require('mysql2/promise');
 const env = require('../config/env');
 const logger = require('../config/logger');
 
+const VALID_DB_NAME = /^[a-zA-Z0-9_]+$/;
+
 /**
- * Executes sql/schema.sql against the configured MySQL server to ensure
- * the database and tables exist.
+ * Ensures the configured DB_NAME exists and applies sql/schema.sql inside it.
  */
 async function initDb() {
+  const dbName = env.db.database;
+  if (!VALID_DB_NAME.test(dbName)) {
+    throw new Error(`Invalid DB_NAME "${dbName}". Only alphanumeric characters and underscores are allowed.`);
+  }
+
   const schemaPath = path.resolve(__dirname, '../../sql/schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
 
@@ -21,8 +27,12 @@ async function initDb() {
   });
 
   try {
+    await connection.query(
+      `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await connection.changeUser({ database: dbName });
     await connection.query(schemaSql);
-    logger.info({ database: env.db.database }, 'MySQL schema initialized successfully');
+    logger.info({ database: dbName }, 'MySQL schema initialized successfully');
   } finally {
     await connection.end();
   }

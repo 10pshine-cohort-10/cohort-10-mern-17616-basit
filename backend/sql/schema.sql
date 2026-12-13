@@ -1,9 +1,4 @@
--- MySQL Schema for Full-Stack Notes App
-CREATE DATABASE IF NOT EXISTS notes_app_db
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE notes_app_db;
+-- MySQL Schema for Full-Stack Notes App (database-neutral; created/selected by initDb.js or Docker entrypoint)
 
 CREATE TABLE IF NOT EXISTS users (
   id CHAR(36) PRIMARY KEY,
