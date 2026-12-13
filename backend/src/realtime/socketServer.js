@@ -11,6 +11,8 @@ let ioInstance = null;
  * @returns {import('socket.io').Server}
  */
 function initSocketServer(httpServer) {
+  const jwtSecret = env.assertJwtSecret();
+
   ioInstance = new Server(httpServer, {
     cors: {
       origin: env.clientOrigin,
@@ -26,7 +28,7 @@ function initSocketServer(httpServer) {
     }
 
     try {
-      const decoded = jwt.verify(token, env.jwt.secret);
+      const decoded = jwt.verify(token, jwtSecret);
       socket.userId = decoded.sub;
       return next();
     } catch (err) {
