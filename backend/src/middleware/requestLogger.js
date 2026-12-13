@@ -2,6 +2,8 @@ const pinoHttp = require('pino-http');
 const { v4: uuidv4 } = require('uuid');
 const logger = require('../config/logger');
 
+const stripQuery = (url) => (typeof url === 'string' ? url.split('?')[0] : '');
+
 const requestLogger = pinoHttp({
   logger,
   genReqId: (req) => req.headers['x-request-id'] || uuidv4(),
@@ -17,7 +19,7 @@ const requestLogger = pinoHttp({
     req: (req) => ({
       id: req.id,
       method: req.method,
-      url: req.url,
+      url: stripQuery(req.url),
       remoteAddress: req.remoteAddress,
     }),
     res: (res) => ({

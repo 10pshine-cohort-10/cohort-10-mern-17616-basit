@@ -5,8 +5,10 @@ const logger = require('./config/logger');
 const db = require('./config/database');
 const { initSocketServer } = require('./realtime/socketServer');
 
+env.assertJwtSecret();
+
 const server = http.createServer(app);
-initSocketServer(server);
+const io = initSocketServer(server);
 
 async function startServer() {
   try {
@@ -24,12 +26,27 @@ async function startServer() {
   });
 }
 
-async function shutdown(signal) {
+function shutdown(signal) {
   logger.info({ signal }, 'Graceful shutdown initiated');
-  server.close(async () => {
-    await db.closePool();
-    logger.info('HTTP server closed');
-    process.exit(0);
+  const forceExitTimer = setTimeout(() => {
+    logger.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
+
+  io.close(async (ioErr) => {
+    if (ioErr) {
+      logger.error({ err: ioErr }, 'Error while closing Socket.IO server');
+    }
+
+    try {
+      await db.closePool();
+      logger.info('HTTP and Socket.IO servers closed');
+      process.exit(0);
+    } catch (err) {
+      logger.error({ err }, 'Failed to close MySQL pool cleanly during shutdown');
+      process.exit(1);
+    }
   });
 }
 
