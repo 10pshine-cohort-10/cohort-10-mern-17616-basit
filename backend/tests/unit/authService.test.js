@@ -94,4 +94,45 @@ describe('authService Unit Tests', () => {
     }
     expect(caught).to.be.instanceOf(UnauthorizedError);
   });
+
+  it('rejects emails exceeding 254 characters without regex ReDoS', async () => {
+    const longEmail = `${'a'.repeat(250)}@example.com`;
+    let caught;
+    try {
+      await authService.register({ name: 'Basit', email: longEmail, password: 'password123' });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).to.be.instanceOf(BadRequestError);
+    expect(caught.message).to.include('valid email');
+  });
+
+  it('rejects passwords exceeding bcrypt 72-byte UTF-8 limit', async () => {
+    const longPassword = 'p'.repeat(73);
+    let caught;
+    try {
+      await authService.register({
+        name: 'Basit',
+        email: 'basit@example.com',
+        password: longPassword,
+      });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).to.be.instanceOf(BadRequestError);
+    expect(caught.message).to.include('72 bytes');
+  });
+
+  it('rejects non-string avatarColor values in updateProfile', async () => {
+    let caught;
+    try {
+      await authService.updateProfile('u1', {
+        avatarColor: { toString: () => '#ffffff' },
+      });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).to.be.instanceOf(BadRequestError);
+    expect(caught.message).to.include('hex color');
+  });
 });
