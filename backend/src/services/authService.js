@@ -12,8 +12,19 @@ const {
   UnauthorizedError,
 } = require('../errors/AppError');
 
+const MAX_EMAIL_LENGTH = 254;
+const MAX_BCRYPT_PASSWORD_BYTES = 72;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AVATAR_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+
+/**
+ * Validates email length before regex evaluation to avoid ReDoS.
+ * @param {string} email
+ * @returns {boolean}
+ */
+function isValidEmail(email) {
+  return typeof email === 'string' && email.length > 0 && email.length <= MAX_EMAIL_LENGTH && EMAIL_REGEX.test(email);
+}
 
 /**
  * Strips sensitive fields and normalizes user payload.
@@ -55,11 +66,14 @@ async function register({ name, email, password }, ipAddress = null) {
   if (cleanName.length < 2 || cleanName.length > 120) {
     throw new BadRequestError('Name must be between 2 and 120 characters');
   }
-  if (!EMAIL_REGEX.test(cleanEmail)) {
+  if (!isValidEmail(cleanEmail)) {
     throw new BadRequestError('Please provide a valid email address');
   }
   if (typeof password !== 'string' || password.length < 6) {
     throw new BadRequestError('Password must be at least 6 characters long');
+  }
+  if (Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES) {
+    throw new BadRequestError('Password must not exceed 72 bytes');
   }
 
   const existing = await userRepository.findByEmail(cleanEmail);
@@ -101,7 +115,12 @@ async function register({ name, email, password }, ipAddress = null) {
 async function login({ email, password }, ipAddress = null) {
   const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-  if (!EMAIL_REGEX.test(cleanEmail) || typeof password !== 'string' || !password) {
+  if (
+    !isValidEmail(cleanEmail) ||
+    typeof password !== 'string' ||
+    !password ||
+    Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES
+  ) {
     throw new BadRequestError('Email and password are required');
   }
 
@@ -165,7 +184,7 @@ async function updateProfile(userId, { name, avatarColor }, ipAddress = null) {
   }
 
   if (avatarColor !== undefined) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(String(avatarColor))) {
+    if (typeof avatarColor !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(avatarColor)) {
       throw new BadRequestError('Avatar color must be a valid 6-digit hex color');
     }
     updates.avatarColor = avatarColor;
